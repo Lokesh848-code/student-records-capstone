@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+
+# Private-subnet bootstrap script (NO internet access required).
+# Packages install from regional AL2023 S3 repositories via the S3 Gateway Endpoint.
+dnf install -y python3-boto3 python3-psycopg2 amazon-cloudwatch-agent
+
+# Create non-login service user and directories
+id -u studentapp >/dev/null 2>&1 || useradd --system --home-dir /opt/student-records --shell /sbin/nologin studentapp
+mkdir -p /opt/student-records /var/log/student-records
+
+# Write application, systemd unit, and CloudWatch Agent config (base64 + gzip)
+echo "${app_py_gz}" | base64 -d | gzip -d > /opt/student-records/app.py
+echo "${service_gz}" | base64 -d | gzip -d > /etc/systemd/system/student-records.service
+echo "${cw_config_gz}" | base64 -d | gzip -d > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+
+# Replace placeholders in CloudWatch Agent config
+sed -i "s|__LOG_GROUP_NAME__|${log_group_name}|g" /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+sed -i "s|__CW_NAMESPACE__|${cw_namespace}|g" /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+
+# Non-secret runtime configuration only; DB password is fetched from Secrets Manager at runtime
+cat >/etc/student-records.env <<EOF
+AWS_REGION=${aws_region}
+DB_SECRET_ID=${db_secret_name}
+APP_PORT=${app_port}
+LOG_FILE=/var/log/student-records/app.log
+EOF
+
+chmod 0644 /opt/student-records/app.py /etc/systemd/system/student-records.service
+chmod 0640 /etc/student-records.env
+chown root:studentapp /etc/student-records.env
+chown -R studentapp:studentapp /opt/student-records /var/log/student-records
+
+# Start CloudWatch Agent (ships logs & custom metrics through logs/monitoring VPC endpoints)
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config -m ec2 \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
+
+# Ensure SSM Agent and Student Records app are enabled and running
+systemctl daemon-reload
+systemctl enable amazon-ssm-agent amazon-cloudwatch-agent student-records
+systemctl restart amazon-ssm-agent
+systemctl start student-records

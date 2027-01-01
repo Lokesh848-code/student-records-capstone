@@ -1,0 +1,54 @@
+# Terraform local state, cache, and overrides
+**/.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform variable files (keep example templates)
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Secrets, environment files, and private keys
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# AWS credentials and local CLI config
+.aws/
+credentials
+*credentials*.json
+*secret*.json
+
+# Python cache and virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Verification scratch outputs
+*.svg
+*.png
+!docs/*.png
+!docs/*.svg
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
