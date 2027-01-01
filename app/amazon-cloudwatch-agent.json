@@ -18,6 +18,9 @@
   },
   "metrics": {
     "namespace": "__CW_NAMESPACE__",
+    "aggregation_dimensions": [
+      []
+    ],
     "append_dimensions": {
       "InstanceId": "${aws:InstanceId}"
     },

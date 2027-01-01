@@ -126,7 +126,7 @@ Choose the fix matching the root cause found above:
 - Zero new `ERROR` entries in `/student-records/app` for 10 consecutive minutes.
 
 ### Rollback
-If the outage started right after a Terraform or Launch Template change:
+If the outage started right after a Terraform or Launch Template change (`student-records-asg` tracks `$Default`, and Terraform sets `update_default_version = true`):
 ```bash
 # List recent versions of the Launch Template
 LT_ID=$(aws ec2 describe-launch-templates \
@@ -137,7 +137,7 @@ aws ec2 describe-launch-template-versions --launch-template-id "$LT_ID" \
   --query "LaunchTemplateVersions[].{Version:VersionNumber,Created:CreateTime,Desc:VersionDescription}" \
   --output table
 
-# Point the Launch Template default back to the last known good version
+# Point the Launch Template default back to the last known good version (ASG uses $Default)
 aws ec2 modify-launch-template --launch-template-id "$LT_ID" --default-version <GOOD_VERSION>
 
 # Start a controlled rolling replacement

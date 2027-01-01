@@ -129,16 +129,15 @@ data "aws_iam_policy_document" "deployer" {
     }
   }
 
-  # AWS-managed SSM documents use an empty account ID segment ("::document/").
-  # AWS-StartPortForwardingSessionToRemoteHost enables the one-time DB bootstrap
-  # and RDS troubleshooting from an operator workstation without exposing the
-  # RDS master secret inside the VPC or to the app role.
+  # AWS-StartPortForwardingSessionToRemoteHost uses an empty account ID segment ("::document/")
+  # and enables the one-time DB bootstrap and RDS troubleshooting from an operator workstation
+  # without exposing the RDS master secret inside the VPC or to the app role.
   statement {
     sid     = "AllowStartSessionDocuments"
     effect  = "Allow"
     actions = ["ssm:StartSession"]
     resources = [
-      "arn:aws:ssm:${local.region}::document/SSM-SessionManagerRunShell",
+      "arn:aws:ssm:${local.region}:${local.account_id}:document/SSM-SessionManagerRunShell",
       "arn:aws:ssm:${local.region}::document/AWS-StartPortForwardingSessionToRemoteHost",
     ]
   }

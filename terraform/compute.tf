@@ -3,9 +3,10 @@ data "aws_ssm_parameter" "al2023_ami" {
 }
 
 resource "aws_launch_template" "app" {
-  name_prefix   = "${var.project_name}-lt-"
-  image_id      = data.aws_ssm_parameter.al2023_ami.value
-  instance_type = var.instance_type
+  name_prefix            = "${var.project_name}-lt-"
+  image_id               = data.aws_ssm_parameter.al2023_ami.value
+  instance_type          = var.instance_type
+  update_default_version = true
 
   # No key_name is set: SSH is disabled; access is strictly via SSM Session Manager.
 
@@ -88,7 +89,7 @@ resource "aws_autoscaling_group" "app" {
 
   launch_template {
     id      = aws_launch_template.app.id
-    version = "$Latest"
+    version = "$Default"
   }
 
   instance_refresh {
